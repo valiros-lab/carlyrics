@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-26-intel
@@ -17,11 +20,16 @@ jobs:
       - name: Xcode-Version anzeigen
         run: xcodebuild -version
 
-      - name: XcodeGen installieren
-        run: brew install xcodegen
-
-      - name: Xcode-Projekt erzeugen
-        run: xcodegen generate
+      - name: XcodeGen holen und Xcode-Projekt erzeugen
+        run: |
+          if curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o xcodegen.zip \
+             && unzip -q xcodegen.zip -d xcodegen-dl \
+             && XG=$(find xcodegen-dl -type f -name xcodegen -perm -u+x | head -1) && [ -n "$XG" ]; then
+            "$XG" generate
+          else
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+            xcodegen generate
+          fi
 
       - name: App bauen (ohne Signatur – das macht später Sideloadly)
         run: |
@@ -52,6 +60,10 @@ jobs:
           cp -R "$APP" Payload/
           zip -qry CarLyrics.ipa Payload
           ls -lh CarLyrics.ipa
+          echo "--- Berechtigungen App ---"
+          codesign -d --entitlements - "$APP" 2>/dev/null || true
+          echo "--- Berechtigungen Widget ---"
+          codesign -d --entitlements - "$APP/PlugIns/CarLyricsWidget.appex" 2>/dev/null || true
 
       - name: IPA zum Download bereitstellen
         uses: actions/upload-artifact@v4
@@ -59,6 +71,16 @@ jobs:
           name: CarLyrics-ipa
           path: CarLyrics.ipa
           if-no-files-found: error
+
+      - name: Als Release veröffentlichen (fester Download-Link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" CarLyrics.ipa \
+            --repo "${{ github.repository }}" \
+            --title "CarLyrics Build ${{ github.run_number }}" \
+            --notes "CarLyrics.ipa herunterladen und mit Sideloadly aufs iPhone spielen." \
+            --latest
 
       - name: Fehler zusammenfassen
         if: failure()

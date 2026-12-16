@@ -13,10 +13,10 @@ Eigene iPhone-App, die zum aktuellen **Spotify**-Song die **Lyrics zeilengenau**
 | iPhone mit **iOS 26** | für Widgets auf CarPlay |
 | **Spotify Premium** | Spotify verlangt das für eigene Apps |
 | **Windows-PC** + USB-Kabel | nur zum Installieren |
-| kostenloser **GitHub**-Account | baut die App |
+| GitHub-Repo `valiros-lab/carlyrics` | baut die App automatisch |
 | deine **Apple ID** | zum Signieren (kostenlos) |
 
-Dauer beim ersten Mal: ca. 30–45 Minuten.
+Dauer beim ersten Mal: ca. 20–30 Minuten.
 
 ---
 
@@ -35,26 +35,16 @@ Dauer beim ersten Mal: ca. 30–45 Minuten.
 
 ---
 
-## Schritt 2 – App in der Cloud bauen lassen (10 Min.)
+## Schritt 2 – Fertige App herunterladen
 
-1. Leg auf <https://github.com> einen kostenlosen Account an.
-2. Oben rechts auf **+** und dann **New repository** klicken:
-   - Name: `carlyrics`
-   - **Public** auswählen. Im Repo liegt kein Passwort und kein Schlüssel, die Client ID gibst du erst in der App ein.
-   - Auf **Create repository** klicken
-3. Auf der leeren Repo-Seite auf den Link **„uploading an existing file“** klicken.
-4. **Entpacke die ZIP-Datei** und zieh den **Inhalt** des Ordners `CarLyrics` ins Browserfenster, also die Ordner `App`, `Widget`, `Shared`, `.github` und die Dateien `project.yml` und `README.md`. Dann unten auf **Commit changes** klicken.
-5. **Prüf kurz, ob der Ordner `.github` mit hochgeladen wurde.** Manche Browser lassen ihn weg. Falls er fehlt:
-   - Auf **Add file → Create new file** klicken
-   - Als Dateiname `.github/workflows/build.yml` eintippen
-   - Den Inhalt der Datei `build.yml` aus der ZIP hineinkopieren und auf **Commit changes** klicken
-6. Öffne oben den Reiter **Actions**. Wenn GitHub fragt, bestätige mit **„I understand my workflows, go ahead and enable them“**.
-   - Der Build startet automatisch. Falls nicht: links **Build CarLyrics** auswählen, dann **Run workflow** klicken.
-7. Warte ca. 5–10 Minuten, bis ein **grüner Haken ✅** erscheint.
-8. Klick auf den Durchlauf. Unten bei **Artifacts** lädst du **CarLyrics-ipa** herunter.
-9. Entpacke die ZIP. Darin liegt **`CarLyrics.ipa`**, deine App.
+GitHub baut die App automatisch, sobald sich am Code etwas ändert.
 
-**Rotes ❌?** Klick auf den Durchlauf und dann auf den roten Schritt. Kopier die Zeilen mit `error:` (oder mach einen Screenshot) und schick sie Claude. Dann wird der Fehler behoben.
+**Direkter Download der neuesten Version:**
+<https://github.com/valiros-lab/carlyrics/releases/latest/download/CarLyrics.ipa>
+
+Alle Versionen findest du unter **Releases** auf der Repo-Seite.
+
+Neu bauen lassen kannst du die App selbst: Reiter **Actions** → **Build CarLyrics** → **Run workflow**. Nach ca. 10 Minuten liegt dann eine neue Version unter Releases.
 
 ---
 

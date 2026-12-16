@@ -1,0 +1,75 @@
+name: Build CarLyrics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Xcode-Version anzeigen
+        run: xcodebuild -version
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt erzeugen
+        run: xcodegen generate
+
+      - name: App bauen (ohne Signatur – das macht später Sideloadly)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project CarLyrics.xcodeproj \
+            -scheme CarLyrics \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|warning: |BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: IPA-Datei packen
+        run: |
+          set -e
+          APP="build/Build/Products/Release-iphoneos/CarLyrics.app"
+          test -d "$APP"
+          test -d "$APP/PlugIns/CarLyricsWidget.appex"
+          # App-Group-Berechtigung einbetten, damit das Sideloading-Tool sie übernimmt
+          codesign --force --sign - --entitlements Widget/CarLyricsWidget.entitlements "$APP/PlugIns/CarLyricsWidget.appex"
+          codesign --force --sign - --entitlements App/CarLyrics.entitlements "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry CarLyrics.ipa Payload
+          ls -lh CarLyrics.ipa
+
+      - name: IPA zum Download bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarLyrics-ipa
+          path: CarLyrics.ipa
+          if-no-files-found: error
+
+      - name: Fehler zusammenfassen
+        if: failure()
+        run: |
+          echo "===== Fehlerzeilen (diese an Claude schicken) ====="
+          grep -E "error:" build.log | head -60 || true
+
+      - name: Build-Log hochladen (bei Fehler)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
